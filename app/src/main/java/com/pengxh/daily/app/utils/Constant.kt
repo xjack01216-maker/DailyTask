@@ -55,6 +55,7 @@ object Constant {
     const val QQ = "com.tencent.mobileqq" // QQ
     const val TIM = "com.tencent.tim" // TIM
     const val ZFB = "com.eg.android.AlipayGphone" // 支付宝
+    const val QQ_MAIL = "com.tencent.androidqqmail" // QQ邮箱
 
     // ============================================================
     // webhook

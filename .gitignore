@@ -72,3 +72,5 @@ lint/tmp/
 # lint/reports/
 
 /apk
+# Claude Code artifacts
+.artifacts/

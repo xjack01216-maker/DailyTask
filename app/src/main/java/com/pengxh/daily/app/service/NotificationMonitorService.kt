@@ -56,7 +56,7 @@ class NotificationMonitorService : NotificationListenerService() {
     }
 
     private val kTag = "MonitorService"
-    private val auxiliaryApp = arrayOf(Constant.WECHAT, Constant.QQ, Constant.TIM, Constant.ZFB)
+    private val auxiliaryApp = arrayOf(Constant.WECHAT, Constant.QQ, Constant.TIM, Constant.ZFB, Constant.QQ_MAIL)
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var listenerConnected = false
 
@@ -131,36 +131,39 @@ class NotificationMonitorService : NotificationListenerService() {
         if (pkg !in auxiliaryApp) return
 
         Log.d(kTag, "handleRemoteCommand: notice = $notice")
-        val prefixIndex = notice.indexOf(Constant.COMMAND_PREFIX)
+        val prefixIndex = notice.lastIndexOf(Constant.COMMAND_PREFIX)
         if (prefixIndex < 0) {
             Log.d(kTag, "handleRemoteCommand: 未检测到 DT# 指令前缀")
             return
         }
 
-        // 折叠通知格式形如 "[n条]昵称: DT#执行任务"，截取 DT# 之后的真正指令
-        val command = notice.substring(prefixIndex)
-        Log.d(kTag, "handleRemoteCommand: command = $command")
+        // 截取 DT# 之后的纯指令内容（去除 DT# 前缀及前后空格，并截取第一个单词作为指令）
+        val rawCommand = notice.substring(prefixIndex + Constant.COMMAND_PREFIX.length).trim()
+        val command = rawCommand.split("[\n ]".toRegex()).firstOrNull() ?: rawCommand
+        Log.d(kTag, "handleRemoteCommand: parsed command = $command")
+
+        val customClockInKey = SaveKeyValues.loadString(Constant.REMOTE_COMMAND_KEY, "打卡")
 
         when {
-            command.contains("执行任务") -> emitMonitorEvent(MonitorEvent.StartTaskCommand)
+            command == "执行任务" -> emitMonitorEvent(MonitorEvent.StartTaskCommand)
 
-            command.contains("终止任务") -> emitMonitorEvent(MonitorEvent.StopTaskCommand)
+            command == "终止任务" -> emitMonitorEvent(MonitorEvent.StopTaskCommand)
 
-            command.contains("开启循环") -> {
+            command == "开启循环" -> {
                 SaveKeyValues.saveBoolean(Constant.TASK_AUTO_RECYCLE_KEY, true)
                 MessageDispatcher.sendMessage("循环任务状态通知", "循环任务状态已更新为：开启")
             }
 
-            command.contains("关闭循环") -> {
+            command == "关闭循环" -> {
                 SaveKeyValues.saveBoolean(Constant.TASK_AUTO_RECYCLE_KEY, false)
                 MessageDispatcher.sendMessage("循环任务状态通知", "循环任务状态已更新为：关闭")
             }
 
-            command.contains("息屏") -> emitMonitorEvent(MonitorEvent.ShowMaskCommand)
+            command == "息屏" -> emitMonitorEvent(MonitorEvent.ShowMaskCommand)
 
-            command.contains("亮屏") -> emitMonitorEvent(MonitorEvent.HideMaskCommand)
+            command == "亮屏" -> emitMonitorEvent(MonitorEvent.HideMaskCommand)
 
-            command.contains("考勤记录") -> {
+            command == "考勤记录" -> {
                 serviceScope.launch {
                     val notices = try {
                         DatabaseWrapper.loadCurrentDayNotice()
@@ -185,7 +188,7 @@ class NotificationMonitorService : NotificationListenerService() {
                 }
             }
 
-            command.contains("状态查询") -> {
+            command == "状态查询" -> {
                 val type = SaveKeyValues.loadInt(Constant.MSG_CHANNEL_KEY, Constant.DEFAULT_INDEX)
                 val content = buildString {
                     appendLine("任务状态：${if (TaskScheduler.isRunning()) "运行中" else "已停止"}")
@@ -197,7 +200,7 @@ class NotificationMonitorService : NotificationListenerService() {
                 MessageDispatcher.sendMessage("状态查询通知", content)
             }
 
-            command.contains("截屏") -> {
+            command == "截屏" -> {
                 if (ProjectionSession.isStateActive()) {
                     openApplication { emitMonitorEvent(MonitorEvent.AppOpenedForScreenshot) }
                 } else {
@@ -205,24 +208,24 @@ class NotificationMonitorService : NotificationListenerService() {
                 }
             }
 
-            else -> {
-                // 自定义打卡指令，用户可配置关键词（如 "打卡"），同样需要 DT# 前缀
-                val key = SaveKeyValues.loadString(Constant.REMOTE_COMMAND_KEY, "打卡")
-                if (notice.contains(key)) {
-                    val timeoutSeconds = SaveKeyValues.loadInt(
-                        Constant.STAY_OVERTIME_KEY, Constant.DEFAULT_OVER_TIME
-                    )
-                    val returnScreenshot = SaveKeyValues.loadBoolean(
-                        Constant.REMOTE_CLOCK_IN_CAPTURE_KEY, false
-                    )
-                    openApplication {
-                        emitMonitorEvent(
-                            MonitorEvent.AppOpenedForRemoteClockIn(
-                                timeoutSeconds, returnScreenshot
-                            )
+            command == customClockInKey -> {
+                val timeoutSeconds = SaveKeyValues.loadInt(
+                    Constant.STAY_OVERTIME_KEY, Constant.DEFAULT_OVER_TIME
+                )
+                val returnScreenshot = SaveKeyValues.loadBoolean(
+                    Constant.REMOTE_CLOCK_IN_CAPTURE_KEY, false
+                )
+                openApplication {
+                    emitMonitorEvent(
+                        MonitorEvent.AppOpenedForRemoteClockIn(
+                            timeoutSeconds, returnScreenshot
                         )
-                    }
+                    )
                 }
+            }
+
+            else -> {
+                Log.d(kTag, "handleRemoteCommand: 未知指令 '$command'，已忽略")
             }
         }
     }

@@ -11,7 +11,6 @@ import com.pengxh.kt.lite.utils.SaveKeyValues
 import java.io.File
 import java.io.IOException
 
-
 /**
  * @author: Pengxh
  * @email: 290677893@qq.com
@@ -20,20 +19,16 @@ import java.io.IOException
 class DailyTaskApplication : Application() {
 
     companion object {
-        private lateinit var application: DailyTaskApplication
+        private var instance: DailyTaskApplication? = null
 
-        fun get(): DailyTaskApplication = application
-
-        internal fun initApplication(app: DailyTaskApplication) {
-            application = app
-        }
+        fun get(): DailyTaskApplication = instance!!
     }
 
     lateinit var dataBase: DailyTaskDataBase
 
     override fun onCreate() {
         super.onCreate()
-        initApplication(this)
+        instance = this
         SaveKeyValues.initialize(this)
         MessageDispatcher.initialize(this)
         LogFileManager.initLogFile(this)

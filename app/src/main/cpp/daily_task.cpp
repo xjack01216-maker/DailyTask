@@ -19,7 +19,7 @@ static const uint8_t TEXT[] = {
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_pengxh_daily_app_utils_DailyTask_getWatermarkText(JNIEnv *env, jobject thiz) {
+Java_com_pengxh_memo_app_utils_DailyTask_getWatermarkText(JNIEnv *env, jobject thiz) {
     std::string text(reinterpret_cast<const char *>(TEXT), sizeof(TEXT));
     return env->NewStringUTF(text.c_str());
 }

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace 'com.pengxh.daily.app'
+    namespace 'com.pengxh.memo.app'
     compileSdk 36
 
     lint {
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId 'com.pengxh.daily.app'
+        applicationId 'com.pengxh.memo.app'
         minSdk 26
         targetSdk 36
         versionCode 2422

@@ -1,14 +1,14 @@
 <resources>
-    <string name="app_name">DailyTask</string>
-    <string name="notification_monitor_service_name">DailyTask通知监听服务</string>
-    <string name="faker_title">我的便签</string>
+    <string name="app_name">备忘录</string>
+    <string name="notification_monitor_service_name">备忘录通知监听服务</string>
+    <string name="faker_title">我的备忘录</string>
     <string name="faker_item_1_title">超市购物清单</string>
     <string name="faker_item_1_content">1. 牛奶\n2. 鸡蛋\n3. 全麦面包\n4. 水果</string>
     <string name="faker_item_2_title">工作待办事项</string>
     <string name="faker_item_2_content">1. 整理周报\n2. 回复客户邮件\n3. 准备下午的技术分享</string>
     <string name="task_running_toast">任务进行中，无法添加</string>
     <string name="unlocked_toast">已进入管理后台</string>
-    <string name="relock_toast">已返回便签模式</string>
+    <string name="relock_toast">已返回备忘录模式</string>
 
     <!-- 远程指令动作名称 -->
     <string name="cmd_action_start_task">执行任务</string>

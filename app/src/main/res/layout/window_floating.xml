@@ -15,7 +15,7 @@
         android:paddingHorizontal="6dp"
         android:paddingVertical="@dimen/dp_4">
 
-        <com.pengxh.daily.app.widget.WaveProgressView
+        <com.pengxh.memo.app.widget.WaveProgressView
             android:id="@+id/waveProgressView"
             android:layout_width="@dimen/dp_24"
             android:layout_height="@dimen/dp_24" />

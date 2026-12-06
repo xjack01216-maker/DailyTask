@@ -1,6 +1,6 @@
 package com.pengxh.daily.app.utils
 
-import android.util.Log
+// import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,6 +11,7 @@ import java.util.Date
 import java.util.Properties
 import javax.activation.DataHandler
 import javax.activation.FileDataSource
+// import javax.mail.Folder
 import javax.mail.Message
 import javax.mail.Session
 import javax.mail.Transport
@@ -18,6 +19,8 @@ import javax.mail.internet.InternetAddress
 import javax.mail.internet.MimeBodyPart
 import javax.mail.internet.MimeMessage
 import javax.mail.internet.MimeMultipart
+// import javax.mail.search.FlagTerm
+// import javax.mail.Flags
 
 object EmailManager {
     private val kTag = "EmailManager"
@@ -31,7 +34,6 @@ object EmailManager {
             onFailure?.invoke("邮箱未配置，无法发送邮件")
             return null
         }
-        Log.d(kTag, "邮箱配置: $obj")
         return EmailConfig(
             outbox = obj.get("outbox").asString,
             authCode = obj.get("authCode").asString,
@@ -39,17 +41,47 @@ object EmailManager {
         )
     }
 
-    private fun createSmtpProperties(): Properties {
-        val props = Properties().apply {
-            put("mail.smtp.host", "smtp.qq.com")
-            put("mail.smtp.port", "465")
-            put("mail.smtp.auth", "true")
-            put("mail.smtp.ssl.checkserveridentity", "true")
-            put("mail.smtp.ssl.enable", "true")
-            put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory")
-            put("mail.smtp.socketFactory.port", "465")
+    private fun getSmtpHost(email: String): String {
+        val domain = email.substringAfter("@", "").lowercase()
+        return when {
+            domain.contains("qq.com") -> "smtp.qq.com"
+            domain.contains("163.com") -> "smtp.163.com"
+            domain.contains("126.com") -> "smtp.126.com"
+            domain.contains("gmail.com") -> "smtp.gmail.com"
+            domain.contains("outlook.com") || domain.contains("hotmail.com") -> "smtp.office365.com"
+            else -> "smtp.$domain"
         }
-        return props
+    }
+
+    private fun getImapHost(email: String): String {
+        val domain = email.substringAfter("@", "").lowercase()
+        return when {
+            domain.contains("qq.com") -> "imap.qq.com"
+            domain.contains("163.com") -> "imap.163.com"
+            domain.contains("126.com") -> "imap.126.com"
+            domain.contains("gmail.com") -> "imap.gmail.com"
+            domain.contains("outlook.com") || domain.contains("hotmail.com") -> "outlook.office365.com"
+            else -> "imap.$domain"
+        }
+    }
+
+    private fun createSmtpProperties(email: String): Properties {
+        val host = getSmtpHost(email)
+        return Properties().apply {
+            put("mail.smtp.host", host)
+            if (host.contains("office365.com")) {
+                put("mail.smtp.port", "587")
+                put("mail.smtp.auth", "true")
+                put("mail.smtp.starttls.enable", "true")
+            } else {
+                put("mail.smtp.port", "465")
+                put("mail.smtp.auth", "true")
+                put("mail.smtp.ssl.checkserveridentity", "true")
+                put("mail.smtp.ssl.enable", "true")
+                put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory")
+                put("mail.smtp.socketFactory.port", "465")
+            }
+        }
     }
 
     /**
@@ -64,7 +96,7 @@ object EmailManager {
         val config = loadEmailConfig(onFailure) ?: return
 
         val authenticator = EmailAuthenticator(config.outbox, config.authCode)
-        val props = createSmtpProperties()
+        val props = createSmtpProperties(config.outbox)
         val session = Session.getInstance(props, authenticator)
 
         val message = MimeMessage(session).apply {
@@ -91,7 +123,7 @@ object EmailManager {
         val config = loadEmailConfig(onFailure) ?: return
 
         val authenticator = EmailAuthenticator(config.outbox, config.authCode)
-        val props = createSmtpProperties()
+        val props = createSmtpProperties(config.outbox)
         val session = Session.getInstance(props, authenticator)
 
         // 正文部分
@@ -154,5 +186,76 @@ object EmailManager {
             }
         }
     }
+
+    // ===== 邮件轮询已停用：远程指令统一由 NotificationMonitorService 监听邮件通知触发 =====
+    // ===== 需要恢复时，去掉以下代码行的注释即可 =====
+//    /**
+//     * 轮询收取收件箱中的未读邮件指令（支持通过任意带有授权码的邮箱接收 DT# 指令）
+//     */
+//    fun pollIncomingCommands(onCommandReceived: (command: String) -> Unit) {
+//        val config = loadEmailConfig(null) ?: return
+//        scope.launch(Dispatchers.IO) {
+//            try {
+//                val imapHost = getImapHost(config.outbox)
+//                val props = Properties().apply {
+//                    put("mail.store.protocol", "imaps")
+//                    put("mail.imaps.host", imapHost)
+//                    put("mail.imaps.port", "993")
+//                    put("mail.imaps.ssl.enable", "true")
+//                    put("mail.imaps.auth", "true")
+//                }
+//                val session = Session.getInstance(props)
+//                val store = session.getStore("imaps")
+//                store.connect(imapHost, config.outbox, config.authCode)
+//
+//                val folder = store.getFolder("INBOX")
+//                folder.open(Folder.READ_WRITE)
+//
+//                // 搜索未读邮件
+//                val unreadMessages = folder.search(FlagTerm(Flags(Flags.Flag.SEEN), false))
+//                for (message in unreadMessages) {
+//                    val subject = message.subject ?: ""
+//                    val content = extractTextContent(message)
+//                    val fullText = "$subject\n$content"
+//
+//                    if (fullText.contains(Constant.COMMAND_PREFIX)) {
+//                        val prefixIndex = fullText.lastIndexOf(Constant.COMMAND_PREFIX)
+//                        val rawCommand = fullText.substring(prefixIndex + Constant.COMMAND_PREFIX.length).trim()
+//                        val command = rawCommand.split("[\n ]".toRegex()).firstOrNull() ?: rawCommand
+//                        Log.d(kTag, "通过邮件轮询收到指令: $command")
+//                        withContext(Dispatchers.Main) {
+//                            onCommandReceived(command)
+//                        }
+//
+//                        // 标记为已读
+//                        message.setFlag(Flags.Flag.SEEN, true)
+//                    }
+//                }
+//
+//                folder.close(false)
+//                store.close()
+//            } catch (e: Exception) {
+//                Log.e(kTag, "轮询邮件指令失败: ${e.message}")
+//            }
+//        }
+//    }
+//
+//    private fun extractTextContent(p: javax.mail.Part): String {
+//        if (p.isMimeType("text/plain")) {
+//            return p.content?.toString() ?: ""
+//        }
+//        if (p.isMimeType("multipart/*")) {
+//            val multipart = p.content as? javax.mail.Multipart ?: return ""
+//            for (i in 0 until multipart.count) {
+//                val bodyPart = multipart.getBodyPart(i)
+//                val result = extractTextContent(bodyPart)
+//                if (result.isNotBlank()) return result
+//            }
+//        } else if (p.isMimeType("text/html")) {
+//            val html = p.content?.toString() ?: ""
+//            return android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+//        }
+//        return ""
+//    }
 
 }

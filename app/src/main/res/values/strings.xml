@@ -1,4 +1,39 @@
 <resources>
     <string name="app_name">DailyTask</string>
     <string name="notification_monitor_service_name">DailyTask通知监听服务</string>
+    <string name="faker_title">我的便签</string>
+    <string name="faker_item_1_title">超市购物清单</string>
+    <string name="faker_item_1_content">1. 牛奶\n2. 鸡蛋\n3. 全麦面包\n4. 水果</string>
+    <string name="faker_item_2_title">工作待办事项</string>
+    <string name="faker_item_2_content">1. 整理周报\n2. 回复客户邮件\n3. 准备下午的技术分享</string>
+    <string name="task_running_toast">任务进行中，无法添加</string>
+    <string name="unlocked_toast">已进入管理后台</string>
+    <string name="relock_toast">已返回便签模式</string>
+
+    <!-- 远程指令动作名称 -->
+    <string name="cmd_action_start_task">执行任务</string>
+    <string name="cmd_action_stop_task">终止任务</string>
+    <string name="cmd_action_start_recycle">开启循环</string>
+    <string name="cmd_action_stop_recycle">关闭循环</string>
+    <string name="cmd_action_mask_on">息屏</string>
+    <string name="cmd_action_mask_off">亮屏</string>
+    <string name="cmd_action_attendance">考勤记录</string>
+    <string name="cmd_action_clock_in">打卡</string>
+    <string name="cmd_action_status">状态查询</string>
+    <string name="cmd_action_screenshot">截屏</string>
+
+    <!-- 远程指令说明 -->
+    <string name="cmd_start_task">启动循环任务（默认每天自动执行）</string>
+    <string name="cmd_stop_task">停止循环任务（仅停止当天）</string>
+    <string name="cmd_start_recycle">开启周期循环的标志</string>
+    <string name="cmd_stop_recycle">关闭循环标志位（永久暂停，直到收到「开启循环」指令）</string>
+    <string name="cmd_mask_on">开启伪装息屏模式，显示纯黑背景+动态时钟</string>
+    <string name="cmd_mask_off">退出伪装息屏模式</string>
+    <string name="cmd_attendance">导出当天考勤记录</string>
+    <string name="cmd_clock_in">触发一次打卡（默认指令内容为「打卡」）</string>
+    <string name="cmd_status">查询当前状态（任务、服务、监听、电量、版本、日期等）</string>
+    <string name="cmd_screenshot">截取目标应用屏幕并通过消息渠道返回给用户</string>
+    <string name="cmd_has_feedback">有反馈</string>
+    <string name="cmd_no_feedback">无反馈</string>
+    <string name="cmd_copied">指令「%s」已复制</string>
 </resources>

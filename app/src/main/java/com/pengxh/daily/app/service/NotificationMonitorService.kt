@@ -9,6 +9,7 @@ import android.util.Log
 import com.pengxh.daily.app.extensions.openApplication
 import com.pengxh.daily.app.sqlite.DatabaseWrapper
 import com.pengxh.daily.app.sqlite.bean.NotificationBean
+import com.pengxh.daily.app.utils.CommandDeduplicator
 import com.pengxh.daily.app.utils.Constant
 import com.pengxh.daily.app.utils.MessageDispatcher
 import com.pengxh.daily.app.utils.MonitorEvent
@@ -141,6 +142,11 @@ class NotificationMonitorService : NotificationListenerService() {
         val rawCommand = notice.substring(prefixIndex + Constant.COMMAND_PREFIX.length).trim()
         val command = rawCommand.split("[\n ]".toRegex()).firstOrNull() ?: rawCommand
         Log.d(kTag, "handleRemoteCommand: parsed command = $command")
+
+        if (!CommandDeduplicator.shouldExecute(command)) {
+            Log.d(kTag, "handleRemoteCommand: 重复指令 $command，已去重过滤")
+            return
+        }
 
         val customClockInKey = SaveKeyValues.loadString(Constant.REMOTE_COMMAND_KEY, "打卡")
 

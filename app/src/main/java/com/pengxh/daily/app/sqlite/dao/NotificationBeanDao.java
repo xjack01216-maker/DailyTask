@@ -15,4 +15,7 @@ public interface NotificationBeanDao {
 
     @Insert
     void insert(NotificationBean bean);
+
+    @Query("DELETE FROM notice_record_table WHERE id NOT IN (SELECT id FROM notice_record_table ORDER BY id DESC LIMIT 500)")
+    void clearOldNotices();
 }

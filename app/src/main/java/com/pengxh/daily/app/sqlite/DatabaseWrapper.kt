@@ -37,5 +37,6 @@ object DatabaseWrapper {
 
     suspend fun insertNotice(bean: NotificationBean) {
         noticeDao.insert(bean)
+        noticeDao.clearOldNotices()
     }
 }

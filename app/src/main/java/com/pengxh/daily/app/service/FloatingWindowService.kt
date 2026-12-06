@@ -38,6 +38,7 @@ class FloatingWindowService : Service(), CoroutineScope by CoroutineScope(Dispat
     private var initialTouchX = 0f
     private var initialTouchY = 0f
     private var memoryMonitorJob: Job? = null
+    private var lastMemoryWarningTime = 0L
 
     override fun onBind(intent: Intent?): IBinder? {
         return null
@@ -141,7 +142,11 @@ class FloatingWindowService : Service(), CoroutineScope by CoroutineScope(Dispat
             withContext(Dispatchers.Main) {
                 binding.waveProgressView.setProgress(usagePercent)
                 if (usagePercent >= 90) {
-                    MessageDispatcher.sendMessage("内存使用预警", "当前内存使用已超过90%，请关注设备运行情况")
+                    val currentTime = System.currentTimeMillis()
+                    if (currentTime - lastMemoryWarningTime > 300_000L) {
+                        lastMemoryWarningTime = currentTime
+                        MessageDispatcher.sendMessage("内存使用预警", "当前内存使用已超过90%，请关注设备运行情况")
+                    }
                 }
             }
         }

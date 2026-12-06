@@ -134,7 +134,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:padding="@dimen/dp_16"
-                        android:text="QQ邮箱"
+                        android:text="电子邮箱"
                         android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
 
                     <com.google.android.material.button.MaterialButton
@@ -174,21 +174,13 @@
                             android:id="@+id/emailSendAddressView"
                             android:layout_width="0dp"
                             android:layout_height="36dp"
-                            android:layout_weight="2"
+                            android:layout_weight="1"
                             android:background="@null"
                             android:gravity="end|center_vertical"
-                            android:hint="如：123456789"
-                            android:inputType="number"
-                            android:maxLength="15"
+                            android:hint="如：user@163.com"
+                            android:inputType="textEmailAddress"
                             android:padding="0dp"
                             android:singleLine="true"
-                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:gravity="center_vertical"
-                            android:text="\@qq.com"
                             android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
                     </LinearLayout>
 

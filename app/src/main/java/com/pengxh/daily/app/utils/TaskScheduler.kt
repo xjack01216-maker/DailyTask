@@ -92,6 +92,52 @@ object TaskScheduler {
         _isRunning.value = true
 
         val tempJob = currentScope.launch {
+            /*
+             * 邮件轮询已停用：远程指令统一由 NotificationMonitorService 监听邮件通知触发。
+             * 需要恢复 IMAP 轮询时，去掉这一整段注释即可。
+             *
+            // 后台定时轮询 QQ 邮箱收件箱中的未读 DT# 指令（双重保障机制）
+            launch {
+                while (isActive) {
+                    EmailManager.pollIncomingCommands { command ->
+                        if (!CommandDeduplicator.shouldExecute(command)) {
+                            LogFileManager.writeLog("通过 QQ 邮箱轮询收到重复指令 $command，已去重")
+                            return@pollIncomingCommands
+                        }
+                        LogFileManager.writeLog("通过 QQ 邮箱轮询收到远程指令: $command")
+                        when {
+                            command == "状态查询" -> {
+                                val type = SaveKeyValues.loadInt(Constant.MSG_CHANNEL_KEY, Constant.DEFAULT_INDEX)
+                                val content = buildString {
+                                    appendLine("任务状态：运行中")
+                                    appendLine("通知监听：正常")
+                                    append("消息渠道：${if (type == 0) "QQ邮箱" else "企业微信"}")
+                                }
+                                MessageDispatcher.sendMessage("邮件指令-状态查询通知", content)
+                            }
+                            command == "打卡" || command == SaveKeyValues.loadString(Constant.REMOTE_COMMAND_KEY, "打卡") -> {
+                                val timeoutSeconds = SaveKeyValues.loadInt(
+                                    Constant.STAY_OVERTIME_KEY, Constant.DEFAULT_OVER_TIME
+                                )
+                                val returnScreenshot = SaveKeyValues.loadBoolean(
+                                    Constant.REMOTE_CLOCK_IN_CAPTURE_KEY, false
+                                )
+                                DailyTaskApplication.get().openApplication {
+                                    NotificationMonitorService.emitMonitorEvent(
+                                        MonitorEvent.AppOpenedForRemoteClockIn(
+                                            timeoutSeconds, returnScreenshot
+                                        )
+                                    )
+                                }
+                                MessageDispatcher.sendMessage("邮件指令通知", "收到邮件打卡指令，已为您唤起目标应用执行打卡")
+                            }
+                        }
+                    }
+                    delay(120_000L) // 每 2 分钟轮询一次
+                }
+            }
+            */
+
             while (isActive) {
                 val today = LocalDate.now()
 

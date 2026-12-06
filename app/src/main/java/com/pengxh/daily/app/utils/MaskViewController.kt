@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import com.pengxh.daily.app.databinding.ActivityMainBinding
+import com.pengxh.daily.app.ui.MainActivity
 import com.pengxh.kt.lite.extensions.setScreenBrightness
 import java.util.Random
 
@@ -24,8 +25,10 @@ class MaskViewController(
     private var currentAnimation: Animation? = null
     private val random = Random()
     private var clockAnimationRunnable: Runnable? = null
+    private var wasRootVisible = false
 
     fun showMaskView() {
+        wasRootVisible = binding.rootView.visibility == View.VISIBLE
         // 隐藏悬浮窗
         FloatingWindowController.hide()
 
@@ -47,8 +50,9 @@ class MaskViewController(
         // 关闭屏幕亮度
         activity.window.setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF)
 
-        // 隐藏任务界面
+        // 隐藏任务界面和伪装界面
         binding.rootView.visibility = View.GONE
+        binding.fakerView.visibility = View.GONE
 
         // 启动时钟动画
         startClockAnimation()
@@ -72,14 +76,25 @@ class MaskViewController(
         currentAnimation?.cancel()
         currentAnimation = ScaleAnimation(1.0f, 1.0f, 1.0f, 0.0f).apply {
             duration = 500
+            setAnimationListener(object : android.view.animation.Animation.AnimationListener {
+                override fun onAnimationStart(animation: android.view.animation.Animation?) {}
+                override fun onAnimationEnd(animation: android.view.animation.Animation?) {
+                    binding.maskView.visibility = View.GONE
+                    val mainActivity = activity as? MainActivity
+                    if (mainActivity != null) {
+                        mainActivity.relockToFaker()
+                    } else {
+                        binding.rootView.visibility = View.GONE
+                        binding.fakerView.visibility = View.VISIBLE
+                    }
+                }
+                override fun onAnimationRepeat(animation: android.view.animation.Animation?) {}
+            })
         }
         binding.maskView.startAnimation(currentAnimation)
 
         // 恢复屏幕亮度
         activity.window.setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
-
-        binding.maskView.visibility = View.GONE
-        binding.rootView.visibility = View.VISIBLE
     }
 
     fun isMaskVisible(): Boolean = binding.maskView.isVisible

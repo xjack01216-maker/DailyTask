@@ -18,6 +18,23 @@ import com.pengxh.kt.lite.utils.SaveKeyValues
 class MessageChannelActivity : KotlinBaseActivity<ActivityMessageChannelBinding>() {
 
     private val context = this
+    private var savedOutbox = ""
+    private var savedAuthCode = ""
+    private var savedInbox = ""
+
+    private fun maskEmail(email: String): String {
+        if (!email.contains("@")) return "********"
+        val parts = email.split("@")
+        if (parts.size != 2) return "********"
+        val name = parts[0]
+        val domain = parts[1]
+        val maskedName = if (name.length <= 4) {
+            "****"
+        } else {
+            name.take(2) + "****" + name.takeLast(2)
+        }
+        return "$maskedName@$domain"
+    }
 
     override fun initViewBinding(): ActivityMessageChannelBinding {
         return ActivityMessageChannelBinding.inflate(layoutInflater)
@@ -43,12 +60,12 @@ class MessageChannelActivity : KotlinBaseActivity<ActivityMessageChannelBinding>
 
         val obj = ConfigStore.get().load(Constant.EMAIL_CONFIG_KEY)
         if (!obj.isEmpty) {
-            val outbox = obj.get("outbox").asString
-            val authCode = obj.get("authCode").asString
-            val inbox = obj.get("inbox").asString
-            binding.emailSendAddressView.setText(if (outbox.contains("@qq.com")) outbox.dropLast(7) else outbox)
-            binding.emailSendCodeView.setText(authCode)
-            binding.emailInboxView.setText(inbox)
+            savedOutbox = obj.get("outbox").asString
+            savedAuthCode = obj.get("authCode").asString
+            savedInbox = obj.get("inbox").asString
+            binding.emailSendAddressView.setText(if (savedOutbox.isNotBlank()) maskEmail(savedOutbox) else "")
+            binding.emailSendCodeView.setText(if (savedAuthCode.isNotBlank()) "********" else "")
+            binding.emailInboxView.setText(if (savedInbox.isNotBlank()) maskEmail(savedInbox) else "")
         }
     }
 
@@ -70,7 +87,7 @@ class MessageChannelActivity : KotlinBaseActivity<ActivityMessageChannelBinding>
 
             MaterialAlertDialogBuilder(this)
                 .setTitle("测试消息")
-                .setMessage("企业微信配置完成，可以发送企业微信消息。\n\n是否继续？")
+                .setMessage("企业微信配置完成, 可以发送企业微信消息。\n\n是否继续？")
                 .setCancelable(false)
                 .setPositiveButton("继续") { _, _ ->
                     sendTestMessage()
@@ -78,44 +95,56 @@ class MessageChannelActivity : KotlinBaseActivity<ActivityMessageChannelBinding>
         }
 
         binding.sendEmailButton.setOnClickListener {
-            val address = binding.emailSendAddressView.text.toString()
-            if (address.isBlank()) {
+            val address = binding.emailSendAddressView.text.toString().trim()
+            val maskedOutboxPlaceholder = if (savedOutbox.isNotBlank()) maskEmail(savedOutbox) else ""
+            val outbox = if (address == maskedOutboxPlaceholder || address.isBlank()) {
+                savedOutbox
+            } else {
+                address
+            }
+            if (outbox.isBlank()) {
                 binding.emailSendAddressView.shakeIfEmpty()
                 "发件箱地址为空".show(context)
                 return@setOnClickListener
             }
-            val outbox = if (address.contains("@qq.com")) {
-                address
-            } else {
-                "${address}@qq.com"
-            }
             if (!outbox.isEmail()) {
-                "发件箱格式错误，请检查".show(context)
+                "发件箱格式错误，请输入完整邮箱地址".show(context)
                 return@setOnClickListener
             }
 
-            val authCode = binding.emailSendCodeView.text.toString()
+            val inputAuthCode = binding.emailSendCodeView.text.toString()
+            val authCode = if (inputAuthCode == "********" || inputAuthCode.isBlank()) {
+                savedAuthCode
+            } else {
+                inputAuthCode
+            }
             if (authCode.isBlank()) {
                 binding.emailSendCodeView.shakeIfEmpty()
                 "发件箱授权码为空".show(context)
                 return@setOnClickListener
             }
 
-            val inbox = binding.emailInboxView.text.toString()
+            val addressInbox = binding.emailInboxView.text.toString().trim()
+            val maskedInboxPlaceholder = if (savedInbox.isNotBlank()) maskEmail(savedInbox) else ""
+            val inbox = if (addressInbox == maskedInboxPlaceholder || addressInbox.isBlank()) {
+                savedInbox
+            } else {
+                addressInbox
+            }
             if (inbox.isBlank()) {
                 binding.emailInboxView.shakeIfEmpty()
                 "收件箱地址为空".show(context)
                 return@setOnClickListener
             }
             if (!inbox.isEmail()) {
-                "发件箱格式错误，请检查".show(context)
+                "收件箱格式错误，请检查".show(context)
                 return@setOnClickListener
             }
 
             val cacheObj = JsonObject().apply {
                 addProperty("outbox", outbox)
-                addProperty("authCode", binding.emailSendCodeView.text.toString())
-                addProperty("inbox", binding.emailInboxView.text.toString())
+                addProperty("authCode", authCode)
+                addProperty("inbox", inbox)
             }
             ConfigStore.get().save(Constant.EMAIL_CONFIG_KEY, cacheObj)
 
@@ -152,7 +181,7 @@ class MessageChannelActivity : KotlinBaseActivity<ActivityMessageChannelBinding>
     private fun sendTestEmail() {
         MaterialAlertDialogBuilder(this)
             .setTitle("测试邮件")
-            .setMessage("QQ邮箱配置完成，可以发送QQ邮件。\n\n是否继续？")
+            .setMessage("邮箱配置完成，可以发送邮件。\n\n是否继续？")
             .setCancelable(false)
             .setPositiveButton("继续") { _, _ ->
                 LoadingDialog.show(context, "邮件发送中，请稍后....")

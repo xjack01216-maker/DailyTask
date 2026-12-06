@@ -111,6 +111,19 @@ class MainActivity : KotlinBaseActivity<ActivityMainBinding>() {
         }
     }
 
+    private var isUnlocked = false
+
+    fun relockToFaker() {
+        isUnlocked = false
+        binding.rootView.visibility = View.GONE
+        binding.fakerView.visibility = View.VISIBLE
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("isUnlocked", isUnlocked)
+    }
+
     override fun observeRequestState() {
 
     }
@@ -126,6 +139,28 @@ class MainActivity : KotlinBaseActivity<ActivityMainBinding>() {
             insets
         }
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.fakerToolbar) { view, insets ->
+            val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.setPadding(0, statusBarHeight, 0, 0)
+            insets
+        }
+
+        binding.fakerToolbar.setOnLongClickListener {
+            isUnlocked = true
+            binding.fakerView.visibility = View.GONE
+            binding.rootView.visibility = View.VISIBLE
+            getString(R.string.unlocked_toast).show(this)
+            true
+        }
+
+        binding.toolbar.setOnLongClickListener {
+            isUnlocked = false
+            binding.rootView.visibility = View.GONE
+            binding.fakerView.visibility = View.VISIBLE
+            getString(R.string.relock_toast).show(this)
+            true
+        }
+
         // 显示时间
         mainHandler.post(timeUpdateRunnable)
 
@@ -133,7 +168,7 @@ class MainActivity : KotlinBaseActivity<ActivityMainBinding>() {
             when (menuItem.itemId) {
                 R.id.menu_add_task -> {
                     if (TaskScheduler.isRunning()) {
-                        "任务进行中，无法添加".show(this)
+                        getString(R.string.task_running_toast).show(this)
                         return@setOnMenuItemClickListener true
                     }
 
@@ -165,6 +200,15 @@ class MainActivity : KotlinBaseActivity<ActivityMainBinding>() {
     }
 
     override fun initOnCreate(savedInstanceState: Bundle?) {
+        isUnlocked = savedInstanceState?.getBoolean("isUnlocked", false) ?: false
+        if (isUnlocked) {
+            binding.fakerView.visibility = View.GONE
+            binding.rootView.visibility = View.VISIBLE
+        } else {
+            binding.fakerView.visibility = View.VISIBLE
+            binding.rootView.visibility = View.GONE
+        }
+
         binding.contentView.background = WatermarkDrawable(this, DailyTask.getWatermarkText())
 
         // 加载任务列表

@@ -8,6 +8,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.card.MaterialCardView
 import com.pengxh.daily.app.R
 import com.pengxh.daily.app.databinding.ActivityCommandBinding
+import com.pengxh.daily.app.utils.Constant
 import com.pengxh.kt.lite.adapter.NormalRecyclerAdapter
 import com.pengxh.kt.lite.adapter.ViewHolder
 import com.pengxh.kt.lite.base.KotlinBaseActivity
@@ -17,18 +18,20 @@ import com.pengxh.kt.lite.extensions.show
 class CommandActivity : KotlinBaseActivity<ActivityCommandBinding>() {
 
     private val context = this
-    private val list = mutableListOf(
-        Triple("DT#执行任务", "启动循环任务（默认每天自动执行）", false),
-        Triple("DT#终止任务", "停止循环任务（仅停止当天）", true),
-        Triple("DT#开启循环", "开启周期循环的标志", true),
-        Triple("DT#关闭循环", "关闭循环标志位（永久暂停，直到收到「开启循环」指令）", true),
-        Triple("DT#息屏", "开启伪装息屏模式，显示纯黑背景+动态时钟", false),
-        Triple("DT#亮屏", "退出伪装息屏模式", false),
-        Triple("DT#考勤记录", "导出当天考勤记录", true),
-        Triple("DT#打卡", "触发一次打卡（默认指令内容为「打卡」）", true),
-        Triple("DT#状态查询", "查询当前状态（任务、服务、监听、电量、版本、日期等）", true),
-        Triple("DT#截屏", "截取目标应用屏幕并通过消息渠道返回给用户", true)
-    )
+    private val list by lazy {
+        mutableListOf(
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_start_task)}", getString(R.string.cmd_start_task), false),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_stop_task)}", getString(R.string.cmd_stop_task), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_start_recycle)}", getString(R.string.cmd_start_recycle), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_stop_recycle)}", getString(R.string.cmd_stop_recycle), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_mask_on)}", getString(R.string.cmd_mask_on), false),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_mask_off)}", getString(R.string.cmd_mask_off), false),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_attendance)}", getString(R.string.cmd_attendance), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_clock_in)}", getString(R.string.cmd_clock_in), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_status)}", getString(R.string.cmd_status), true),
+            Triple("${Constant.COMMAND_PREFIX}${getString(R.string.cmd_action_screenshot)}", getString(R.string.cmd_screenshot), true)
+        )
+    }
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
 
     override fun initViewBinding(): ActivityCommandBinding {
@@ -53,7 +56,7 @@ class CommandActivity : KotlinBaseActivity<ActivityCommandBinding>() {
             ) {
                 viewHolder.setText(R.id.commandView, item.first)
                     .setText(R.id.descView, item.second)
-                    .setText(R.id.flagView, if (item.third) "有反馈" else "无反馈")
+                    .setText(R.id.flagView, if (item.third) getString(R.string.cmd_has_feedback) else getString(R.string.cmd_no_feedback))
 
                 val cardView = viewHolder.getView<MaterialCardView>(R.id.cardView)
                 if (item.third) {
@@ -69,7 +72,7 @@ class CommandActivity : KotlinBaseActivity<ActivityCommandBinding>() {
             override fun onItemClicked(position: Int, item: Triple<String, String, Boolean>) {
                 val cipData = ClipData.newPlainText("RemoteCommand", item.first)
                 clipboard.setPrimaryClip(cipData)
-                "指令「${item.first}」已复制".show(context)
+                String.format(getString(R.string.cmd_copied), item.first).show(context)
             }
         })
     }
